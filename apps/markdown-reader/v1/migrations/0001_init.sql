@@ -1,0 +1,2 @@
+-- Markdown Reader keeps no records on the server yet (bookmarks and reading settings are per browser).
+-- This first migration only creates app.db with its migrations table, so later versions can add tables.

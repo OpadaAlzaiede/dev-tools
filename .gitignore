@@ -1,0 +1,16 @@
+# Personal, changing state of the apps: active repo, reviews, notes, snapshots, settings.
+data/
+
+# Secrets (e.g. a future Azure DevOps token)
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp

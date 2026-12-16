@@ -1,0 +1,11 @@
+{
+  "name": "Workflows",
+  "version": "v1",
+  "description": "Design agent workflows as nested flowcharts; export / import them as Markdown",
+  "idea": "Abdulrahman Souda",
+  "author": "Abdulrahman Souda",
+  "changes": "First version.",
+  "color": "#0f8b8d",
+  "icon": "icon.svg",
+  "order": 4
+}

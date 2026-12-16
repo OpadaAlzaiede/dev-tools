@@ -1,0 +1,47 @@
+/* Dev Tools repo switcher. Uses the host page's colour tokens when it has them. */
+.dt-repos { position: relative; font-family: inherit; }
+.dt-repos svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.dt-repos-btn {
+  display: flex; align-items: center; gap: 6px; height: 32px; max-width: 340px; padding: 0 8px 0 10px;
+  border: 1px solid var(--border, #dde3ec); border-radius: 8px; background: var(--bg-soft, var(--card, #f6f7f9));
+  color: var(--text, #1f2328); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.dt-repos-btn:hover, .dt-repos-btn.open { border-color: var(--accent, #2f6feb); }
+.dt-repos-btn .dt-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dt-repos-btn .dt-branch { display: inline-flex; align-items: center; gap: 3px; color: var(--text-faint, #8b949e); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dt-repos-btn .dt-branch svg { width: 13px; height: 13px; }
+
+.dt-repos-menu {
+  position: absolute; left: 0; top: 38px; z-index: 80; width: 360px; max-height: 70vh; overflow-y: auto;
+  background: var(--bg-elev, var(--card, #fff)); color: var(--text, #1f2328);
+  border: 1px solid var(--border, #dde3ec); border-radius: 12px; box-shadow: var(--shadow, 0 10px 40px rgba(16, 24, 40, .16)); padding: 6px;
+}
+.dt-repos-menu[hidden] { display: none; }
+.dt-head { padding: 8px 8px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint, #8b949e); }
+.dt-head small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 4px; }
+.dt-empty { padding: 6px 8px 8px; font-size: 12px; color: var(--text-faint, #8b949e); }
+.dt-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.dt-row:hover { background: var(--accent-soft, rgba(47, 111, 235, .1)); }
+.dt-row.wt { padding-left: 28px; }
+.dt-row.active { color: var(--accent, #2f6feb); }
+.dt-row.missing { opacity: .5; cursor: not-allowed; }
+.dt-ic { display: grid; place-items: center; width: 18px; color: var(--text-faint, #8b949e); }
+.dt-row.active .dt-ic { color: var(--accent, #2f6feb); }
+.dt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dt-title { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-sub { font-size: 11.5px; color: var(--text-faint, #8b949e); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-remove { border: 0; background: none; color: var(--text-faint, #8b949e); cursor: pointer; padding: 4px; border-radius: 6px; opacity: 0; display: grid; place-items: center; }
+.dt-row:hover .dt-remove { opacity: 1; }
+.dt-remove:hover { color: #cf222e; background: rgba(207, 34, 46, .1); }
+.dt-add { border-top: 1px solid var(--border, #dde3ec); margin-top: 6px; padding: 2px 4px 6px; display: grid; gap: 6px; }
+.dt-add input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border, #dde3ec); border-radius: 8px; background: var(--bg, #fff); color: var(--text, #1f2328); font: inherit; font-size: 13px; outline: 0; }
+.dt-add input:focus { border-color: var(--accent, #2f6feb); }
+.dt-add-row { display: flex; gap: 6px; }
+.dt-add button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent, #2f6feb); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dt-add button:disabled { opacity: .6; }
+.dt-error { color: #cf222e; font-size: 12px; min-height: 0; }
+.dt-error:empty { display: none; }
+@media (max-width: 860px) {
+  .dt-repos-btn .dt-branch { display: none; }
+  .dt-repos-menu { position: fixed; left: 16px; right: 16px; top: 56px; width: auto; }
+}

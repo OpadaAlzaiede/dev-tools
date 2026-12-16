@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dev Tools</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2' fill='%232f6feb'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2' fill='%2316a34a'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2' fill='%23d97706'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2' fill='%238250df'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/repo-switcher.css">
+  <link rel="stylesheet" href="/shared/help.css">
+  <script>
+    try { const t = localStorage.getItem('devtools.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg: #f3f5f9; --bg-2: #e6ebf4; --card: #ffffff; --border: #dde3ec;
+      --text: #1f2328; --text-soft: #59636e; --text-faint: #8b949e; --accent: #2f6feb;
+      --shadow: 0 6px 24px rgba(16, 24, 40, .10);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117; --bg-2: #161d29; --card: #1b222c; --border: #2a313c;
+        --text: #e6edf3; --text-soft: #a6b0bb; --text-faint: #6e7781; --accent: #58a6ff;
+        --shadow: 0 6px 24px rgba(0, 0, 0, .45);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0d1117; --bg-2: #161d29; --card: #1b222c; --border: #2a313c;
+      --text: #e6edf3; --text-soft: #a6b0bb; --text-faint: #6e7781; --accent: #58a6ff;
+      --shadow: 0 6px 24px rgba(0, 0, 0, .45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Inter", system-ui, sans-serif; color: var(--text);
+      background: radial-gradient(1200px 600px at 50% -10%, var(--bg-2), var(--bg)) fixed, var(--bg);
+      display: flex; flex-direction: column; min-height: 100vh;
+    }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    header { display: flex; align-items: center; gap: 16px; padding: 16px 24px; }
+    header .spacer { flex: 1; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand .logo { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 22px; height: 22px; }
+    .brand .logo i { border-radius: 3px; }
+    .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: var(--text-soft); cursor: pointer; }
+    .icon-btn:hover { background: var(--card); color: var(--text); }
+
+    main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 6vh 16px 64px; }
+    .hello { text-align: center; margin-bottom: 28px; }
+    .hello h1 { font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
+    .hello p { margin: 0; color: var(--text-soft); }
+
+    .search { display: flex; align-items: center; gap: 8px; max-width: 420px; margin: 0 auto 44px; padding: 0 14px; height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text-faint); box-shadow: var(--shadow); }
+    .search:focus-within { border-color: var(--accent); }
+    .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 15px; }
+    .search kbd { font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; color: var(--text-faint); }
+
+    .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px 16px; }
+    .app { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 132px; padding: 10px 6px; border-radius: 16px; text-decoration: none; color: var(--text); outline: none; }
+    .app .tile {
+      position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px;
+      background: linear-gradient(145deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c));
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--c) 35%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .app .tile img { width: 44px; height: 44px; }
+    .app .tile .letter { color: #fff; font-size: 34px; font-weight: 700; }
+    .app .name { font-weight: 600; font-size: 14px; text-align: center; line-height: 1.3; }
+    .app .desc { font-size: 12px; color: var(--text-faint); text-align: center; line-height: 1.35; margin-top: -6px; }
+    .app:hover .tile, .app.sel .tile { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 28px color-mix(in srgb, var(--c) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.35); }
+    .app.sel { background: color-mix(in srgb, var(--card) 70%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+    .app .warn { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #cf222e; color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; border: 2px solid var(--bg); }
+    .app .pin { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); background: var(--card); color: var(--text-faint); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .12s ease; padding: 0; }
+    .app .pin svg { width: 13px; height: 13px; }
+    .app:hover .pin, .app:focus-visible .pin { opacity: 1; }
+    .app .pin:hover { color: var(--accent); }
+    .app.pinned .pin { opacity: 1; background: var(--accent); color: #fff; }
+    .app.dragging { opacity: .35; }
+    .app.drop-before { box-shadow: -3px 0 0 0 var(--accent); }
+    .app.drop-after { box-shadow: 3px 0 0 0 var(--accent); }
+    .app .new { position: absolute; bottom: -6px; right: -10px; padding: 1px 6px; border-radius: 8px; border: 2px solid var(--bg); background: #bf8700; color: #fff; font-size: 10px; font-weight: 700; }
+    .icon-btn.has-dot { position: relative; }
+    .icon-btn.has-dot::after { content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #bf8700; }
+    .empty { width: 100%; color: var(--text-faint); text-align: center; padding: 30px; }
+
+    footer { text-align: center; padding: 18px; font-size: 12px; color: var(--text-faint); }
+    footer code { font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo"><i style="background:#2f6feb"></i><i style="background:#16a34a"></i><i style="background:#d97706"></i><i style="background:#8250df"></i></span>
+      Dev Tools
+    </div>
+    <div id="repo-switcher"></div>
+    <span class="spacer"></span>
+    <a class="icon-btn" id="manager" href="/manager/" title="App manager: versions, upgrades, pins">
+      <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+    </a>
+    <button class="icon-btn dt-help-btn" data-help title="What is Dev Tools? (F1)">?</button>
+    <button class="icon-btn" id="theme" title="Switch light / dark">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <div class="hello">
+      <h1 id="greeting">Hello</h1>
+      <p id="today"></p>
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Find an app…" autocomplete="off" autofocus>
+      <kbd>Enter</kbd>
+    </label>
+    <nav class="grid" id="apps" aria-label="Apps"></nav>
+  </main>
+
+  <footer>Each app lives in <code>DevTools/apps/&lt;name&gt;/&lt;version&gt;/</code> · add one with a <code>manifest.json</code> and restart the server · <a href="/manager/">App manager</a></footer>
+
+  <template id="dt-help" data-title="Dev Tools">
+    <p>Dev Tools is a set of small apps for your daily development work, all running on your own machine from one tiny Python server. No install, no account, nothing leaves your computer.</p>
+    <h3>The idea</h3>
+    <ul>
+      <li><b>One home page</b> of app icons, like a phone's home screen. Each app does one job well.</li>
+      <li><b>One active repo</b> for every app: pick it in the repo switcher at the top and every app reads from it. Git worktrees show up under their repo.</li>
+      <li><b>Your data stays yours</b>: repos, settings, notes and drawings are saved in git-ignored <code>data/</code> folders (SQLite databases and files), so one copy serves work and personal projects.</li>
+      <li><b>Easy to grow</b>: an app is a folder in <code>apps/</code> with a <code>manifest.json</code>; restart the server and its icon appears.</li>
+      <li><b>You choose when to upgrade</b>: apps come in versions. A new version waits in the <b>App Manager</b> (box icon at the top) until you upgrade. Pin apps there, or with the pin on a tile, to keep them first. Drag a tile to put the apps in your own order.</li>
+    </ul>
+    <h3>Start</h3>
+    <ul>
+      <li>Add a repo with the repo switcher (its folder path), then open an app.</li>
+      <li>Every app has its own <b>?</b> button with a short guide.</li>
+    </ul>
+  </template>
+  <script src="/shared/help.js"></script>
+  <script src="/shared/repo-switcher.js"></script>
+  <script>
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    DevToolsRepos.mount($('#repo-switcher'), { onChange() {} });  // the home page has nothing repo-specific to reload
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let apps = [], shown = [], sel = 0;
+    const PIN = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 4 4H6l4-4z"/><path d="M12 13v7"/></svg>';
+
+    const h = new Date().getHours();
+    $('#greeting').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    $('#today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+    $('#theme').addEventListener('click', () => {
+      const root = document.documentElement;
+      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.theme = dark ? 'light' : 'dark';
+      try { localStorage.setItem('devtools.theme', root.dataset.theme); } catch (e) {}
+    });
+
+    function render() {
+      const q = $('#q').value.trim().toLowerCase();
+      shown = apps.filter((a) => !q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q));
+      sel = Math.min(sel, Math.max(0, shown.length - 1));
+      $('#apps').innerHTML = shown.length ? shown.map((a, i) => `
+        <a class="app${q && i === sel ? ' sel' : ''}${a.pinned ? ' pinned' : ''}" href="/${encodeURIComponent(a.id)}/" data-id="${esc(a.id)}" draggable="${q ? 'false' : 'true'}" style="--c:${esc(a.color)}" title="${esc(a.problem || a.description)}">
+          <span class="tile">
+            ${a.icon ? `<img src="${esc(a.icon)}" alt="">` : `<span class="letter">${esc(a.name[0] || '?')}</span>`}
+            ${a.problem ? '<span class="warn">!</span>' : ''}
+            <button type="button" class="pin" data-pin="${esc(a.id)}" title="${a.pinned ? 'Unpin' : 'Pin to the front'}">${PIN}</button>
+            ${a.latest !== a.version ? `<span class="new" title="${esc(a.latest)} is available: upgrade in the manager">${esc(a.latest)}</span>` : ''}
+          </span>
+          <span class="name">${esc(a.name)}</span>
+          <span class="desc">${esc(a.problem || a.description)}</span>
+        </a>`).join('') : '<p class="empty">No app matches.</p>';
+    }
+
+    $('#q').addEventListener('input', () => { sel = 0; render(); });
+    $('#q').addEventListener('keydown', (e) => {
+      const cols = Math.max(1, Math.round($('#apps').clientWidth / 148));
+      const move = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+      if (move && $('#q').value) { e.preventDefault(); sel = Math.max(0, Math.min(shown.length - 1, sel + move)); render(); }
+      if (e.key === 'Enter' && shown[sel]) location.href = `/${encodeURIComponent(shown[sel].id)}/`;
+      if (e.key === 'Escape') { $('#q').value = ''; render(); }
+    });
+    // Typing anywhere goes to the search box.
+    document.addEventListener('keydown', (e) => {
+      if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+      if (document.activeElement !== $('#q') && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) $('#q').focus();
+    });
+
+    // The pin on a tile: pinned apps come first.
+    $('#apps').addEventListener('click', async (e) => {
+      const pin = e.target.closest('[data-pin]');
+      if (!pin) return;
+      e.preventDefault();
+      const app = apps.find((a) => a.id === pin.dataset.pin);
+      await fetch('/api/manager/pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: app.id, pinned: !app.pinned }) });
+      load();
+    });
+
+    // Drag a tile to put the apps in your order (pinned apps stay first, so a tile moves within its group).
+    let dragId = null;
+    const tileOf = (e) => e.target.closest('.app[data-id]');
+    const clearDrop = () => document.querySelectorAll('.drop-before, .drop-after').forEach((el) => el.classList.remove('drop-before', 'drop-after'));
+    const sameGroup = (a, b) => !!a.pinned === !!b.pinned;
+    $('#apps').addEventListener('dragstart', (e) => {
+      const t = tileOf(e);
+      if (!t) return;
+      dragId = t.dataset.id;
+      t.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragId);
+    });
+    $('#apps').addEventListener('dragend', () => {
+      dragId = null;
+      clearDrop();
+      document.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
+    });
+    $('#apps').addEventListener('dragover', (e) => {
+      const t = tileOf(e);
+      if (!dragId || !t || t.dataset.id === dragId) return;
+      if (!sameGroup(apps.find((a) => a.id === dragId), apps.find((a) => a.id === t.dataset.id))) return;
+      e.preventDefault();
+      const r = t.getBoundingClientRect();
+      clearDrop();
+      t.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
+    });
+    $('#apps').addEventListener('drop', async (e) => {
+      const t = tileOf(e);
+      if (!dragId || !t || !t.classList.contains('drop-before') && !t.classList.contains('drop-after')) return;
+      e.preventDefault();
+      const after = t.classList.contains('drop-after');
+      const ids = apps.map((a) => a.id).filter((id) => id !== dragId);
+      ids.splice(ids.indexOf(t.dataset.id) + (after ? 1 : 0), 0, dragId);
+      apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      render();
+      await fetch('/api/manager/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+      load();
+    });
+
+    function load() {
+      return fetch('/api/apps').then((r) => r.json()).then((d) => {
+        apps = d.apps;
+        $('#manager').classList.toggle('has-dot', apps.some((a) => a.latest !== a.version));
+        render();
+      }).catch(() => { $('#apps').innerHTML = '<p class="empty">Cannot reach the DevTools server.</p>'; });
+    }
+    load();
+  })();
+  </script>
+</body>
+</html>

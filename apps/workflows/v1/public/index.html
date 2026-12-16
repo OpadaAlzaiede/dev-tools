@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workflows</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    // Same light / dark choice as the Dev Tools home page.
+    try { const t = localStorage.getItem('devtools.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    if (/[?&]id=/.test(location.search)) document.documentElement.classList.add('editing');
+  </script>
+  <link rel="stylesheet" href="/shared/help.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- ============ gallery ============ -->
+  <div id="gallery">
+    <header class="topbar">
+      <a class="icon-btn" href="/" title="All apps (Dev Tools home)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+      </a>
+      <a class="brand" href="./"><img src="icon.svg" alt=""><span>Workflows</span></a>
+      <span class="spacer"></span>
+      <button class="icon-btn theme-btn" title="Switch light / dark">
+        <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="icon-btn dt-help-btn" data-help title="How to use (F1)">?</button>
+    </header>
+    <main class="wrap">
+      <div class="bar">
+        <h1>Workflows <span id="count"></span></h1>
+        <div class="vseg" id="view" title="Show folders, or every workflow in one list">
+          <button data-view="folders"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Folders</button>
+          <button data-view="all"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>All workflows</button>
+        </div>
+        <label class="sort" title="Order of the workflows and folders">
+          <svg viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+          <select id="sort">
+            <option value="updated-desc">Last edited</option>
+            <option value="updated-asc">Edited longest ago</option>
+            <option value="name-asc">Name A → Z</option>
+            <option value="name-desc">Name Z → A</option>
+            <option value="size-desc">Most boxes</option>
+          </select>
+        </label>
+        <span class="spacer"></span>
+        <label class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search workflows…" spellcheck="false">
+        </label>
+        <button class="btn" id="import" title="Open .md workflow files from your computer (or drop them on this page)">
+          <svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 15v4h14v-4"/></svg> Import .md
+        </button>
+        <button class="btn" id="new-folder" title="New folder (f)">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg> New folder
+        </button>
+        <button class="btn primary" id="new" title="New workflow (n)">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New workflow
+        </button>
+        <input type="file" id="file" accept=".md,.markdown,text/markdown" multiple hidden>
+      </div>
+      <nav class="gcrumbs" id="crumbs" hidden></nav>
+      <div id="list" class="grid"><div class="empty">Loading…</div></div>
+    </main>
+    <div class="drop-hint">Drop .md workflow files to import them</div>
+    <div class="fmenu" id="fmenu" hidden></div>
+  </div>
+
+  <!-- ============ editor ============ -->
+  <div id="editor">
+    <header class="topbar">
+      <a class="icon-btn" href="./" title="All workflows">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </a>
+      <img class="brand-mini" src="icon.svg" alt="">
+      <input id="wf-title" class="title-input" spellcheck="false" title="Workflow title">
+      <span class="wf-id" id="wf-id"></span>
+      <span class="status" id="status"><i></i><span>Saved</span></span>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="undo" title="Undo (Ctrl + Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="icon-btn" id="redo" title="Redo (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <button class="btn small" id="problems-btn" title="Problems in this workflow" hidden></button>
+      <button class="btn small" id="show-md" title="See the Markdown file">
+        <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg> .md
+      </button>
+      <div class="menu-wrap">
+        <button class="btn small" id="export-btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg> Export</button>
+        <div class="menu" id="export-menu" hidden>
+          <button data-export="md">Markdown <small>.md</small></button>
+          <button data-export="html" title="One file that opens in any browser: read the flowchart and every box's details, no editing">Read-only page <small>.html</small></button>
+          <button data-export="svg">Image <small>.svg</small></button>
+          <button data-export="png">Image <small>.png</small></button>
+          <button data-export="pdf">PDF <small>print</small></button>
+        </div>
+      </div>
+      <button class="icon-btn theme-btn" title="Switch light / dark">
+        <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="icon-btn dt-help-btn" data-help title="How to use (F1)">?</button>
+    </header>
+    <div class="conflict" id="conflict" hidden>
+      This workflow was saved from another tab after you opened it.
+      <button class="btn small" id="load-theirs">Load theirs</button>
+      <button class="btn small primary" id="keep-mine">Keep mine</button>
+    </div>
+    <div class="workspace">
+      <aside class="pane tree-pane">
+        <div class="pane-head">
+          <span>Boxes</span>
+          <span class="spacer"></span>
+          <button class="pane-close" id="close-left" title="Hide the box tree ([)"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M16 9.5L13.5 12l2.5 2.5"/></svg></button>
+          <div class="add-group" title="Add a box after the selected one (inside it when it is a group)">
+            <button data-add="action" title="Add an action: something the agent does">+ Action</button>
+            <button data-add="read" title="Add a read: the agent reads files or docs and changes nothing">+ Read</button>
+            <button data-add="output" title="Add an output: the agent explains something to you and goes on">+ Output</button>
+            <button data-add="group" title="Add group (g)">+ Group</button>
+            <button data-add="gate" title="Add gate">+ Gate</button>
+            <button data-add="question" title="Add a question the run asks you">+ Ask</button>
+            <button data-add="decision" title="Add a decision: the agent picks one outcome on its own, without asking you">+ Decide</button>
+            <button data-add="ref" title="Add a shared block (another workflow)">+ Ref</button>
+          </div>
+        </div>
+        <div class="tree-tools">
+          <button data-act="up" title="Move up (Alt + ↑)"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          <button data-act="down" title="Move down (Alt + ↓)"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+          <button data-act="outdent" title="Move out of its group (Alt + ←)"><svg viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg></button>
+          <button data-act="indent" title="Move into the box above (Alt + →)"><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6M20 12H4"/></svg></button>
+          <button data-act="duplicate" title="Duplicate (Ctrl + D)"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+          <button data-act="delete" class="danger" title="Delete (Delete)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          <span class="spacer"></span>
+          <button data-act="fold-all" title="Fold every group"><svg viewBox="0 0 24 24"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button>
+          <button data-act="unfold-all" title="Unfold every group"><svg viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button>
+        </div>
+        <div class="tree" id="tree"></div>
+      </aside>
+
+      <section class="canvas-pane">
+        <svg id="canvas" tabindex="0"></svg>
+        <div class="detail" id="detail" hidden></div>
+        <button class="edge-tab left" id="open-left" title="Show the box tree ([)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="edge-tab right" id="open-right" title="Show the properties (])"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <nav class="gcrumbs" id="crumbs" hidden></nav>
+        <div class="canvas-tools">
+          <select id="agent-hl" title="Highlight the boxes one agent runs" hidden></select>
+          <button data-zoom="in" title="Zoom in (Ctrl + wheel)">+</button>
+          <button data-zoom="out" title="Zoom out">−</button>
+          <button data-zoom="fit" title="Fit to screen (f)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <button data-zoom="fold-root" title="Fold the whole workflow into one box, or unfold it"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10l3 3 3-3"/></svg></button>
+          <button data-zoom="auto" title="Auto layout: forget every hand position">Auto layout</button>
+          <button data-zoom="style" id="style-btn" title="Style: arrows, line width, spacing" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+        </div>
+        <div class="style-pop" id="style-pop" hidden>
+          <div class="sp-head"><strong>Style</strong><span class="sp-note">Saved in this browser</span></div>
+          <div class="sp-row"><label>Arrows</label><div class="seg" data-style="arrows"><button type="button" data-v="rounded">Rounded corners</button><button type="button" data-v="square">Square corners</button><button type="button" data-v="curved">Curved</button></div></div>
+          <div class="sp-row"><label>Around boxes</label><div class="seg" data-style="avoid"><button type="button" data-v="true">Go around</button><button type="button" data-v="false">Straight through</button></div></div>
+          <div class="sp-row"><label>Line width</label><div class="seg" data-style="width"><button type="button" data-v="thin">Thin</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="bold">Bold</button></div></div>
+          <div class="sp-row"><label>Spacing</label><div class="seg" data-style="spacing"><button type="button" data-v="compact">Compact</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="roomy">Roomy</button></div></div>
+          <div class="sp-foot"><button type="button" class="btn small" data-style-reset>Reset to default</button></div>
+        </div>
+        <div class="legend">
+          <span><i class="lg-action"></i>action</span><span><i class="lg-read"></i>read</span><span><i class="lg-output"></i>output</span><span><i class="lg-gate"></i>gate</span><span><i class="lg-question"></i>question</span><span><i class="lg-decision"></i>decision</span><span><i class="lg-ref"></i>ref</span>
+          <span><i class="lg-guide"></i>guide (not strict)</span><span><i class="lg-goto"></i>go to</span>
+          <span class="hint">Drag a box to place it · drag the background or wheel to pan (Shift + wheel: sideways) · Ctrl + wheel to zoom · double click a box to go inside it (a group: its boxes; others: their settings), Esc to come back</span>
+        </div>
+      </section>
+
+      <aside class="pane props-pane" id="props"></aside>
+    </div>
+  </div>
+
+  <dialog id="md-dialog">
+    <div class="dlg-head"><strong id="md-title">Markdown</strong><span class="spacer"></span>
+      <button class="btn small" id="md-copy">Copy</button>
+      <button class="btn small" id="md-close">Close</button>
+    </div>
+    <pre id="md-text"></pre>
+  </dialog>
+
+  <dialog id="problems-dialog">
+    <div class="dlg-head"><strong>Problems</strong><span class="spacer"></span><button class="btn small" data-close>Close</button></div>
+    <div id="problems-list"></div>
+  </dialog>
+
+  <div class="ctx-menu" id="ctx-menu" hidden></div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <datalist id="dl-subagents"></datalist>
+  <datalist id="dl-models"></datalist>
+
+  <template id="dt-help" data-title="Workflows">
+    <p>Design agent workflows as flowcharts. Each workflow is one Markdown file you can export, import and hand to an agent.</p>
+    <h3>Gallery</h3>
+    <ul>
+      <li><b>New workflow</b> (<kbd>n</kbd>), <b>New folder</b> (<kbd>f</kbd>), search with <kbd>/</kbd>; drag cards into folders, right-click for more.</li>
+      <li><b>Import .md</b> or drop files; export a workflow as <code>.md</code>, SVG, PNG or PDF.</li>
+    </ul>
+    <h3>Editor</h3>
+    <ul>
+      <li>Add boxes with the <b>+</b> buttons: action, read, output, group, gate, ask, ref.</li>
+      <li>Drag rows in the tree (or <kbd>Alt ↑↓←→</kbd>) to move boxes; double-click a group to go inside it.</li>
+      <li>The right panel edits the selected box: title, id, who runs it, inputs and outputs.</li>
+    </ul>
+
+  </template>
+
+  <script src="/shared/help.js"></script>
+
+  <script src="format.js"></script>
+  <script src="canvas.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

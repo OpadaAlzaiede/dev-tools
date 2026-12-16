@@ -1,0 +1,11 @@
+{
+  "name": "Markdown Reader",
+  "version": "v1",
+  "description": "Read every Markdown doc of the active repo",
+  "idea": "Abdulrahman Souda",
+  "author": "Abdulrahman Souda",
+  "changes": "First version.",
+  "color": "#2f6feb",
+  "icon": "icon.svg",
+  "order": 1
+}

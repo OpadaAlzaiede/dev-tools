@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markdown Reader</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <link rel="stylesheet" href="/shared/repo-switcher.css">
+  <link rel="stylesheet" href="/shared/help.css">
+  <link rel="stylesheet" href="app.css">
+  <script>
+    // Apply saved theme before paint to avoid a flash.
+    try {
+      const s = JSON.parse(localStorage.getItem('mdr.settings') || '{}');
+      // base = light / dark of the saved theme (its exact colours are applied by app.js)
+      const base = s.theme === 'sepia' ? 'sepia' : s.base || (['light', 'dark'].includes(s.theme) ? s.theme : null);
+      if (base) document.documentElement.dataset.theme = base;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="toggle-sidebar" title="Toggle file tree (b)">
+      <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    </button>
+    <a class="icon-btn apps-btn" href="/" title="All apps (Dev Tools home)">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+    </a>
+    <a class="brand" href="./" title="Markdown Reader start page">
+      <svg viewBox="0 0 24 24"><path d="M4 4h11l5 5v11H4z"/><path d="M14 4v6h6"/><path d="M8 14l2 2 2-2M10 16v-5"/></svg>
+      <span id="brand-name">Docs</span>
+    </a>
+    <div id="repo-switcher"></div>
+    <nav class="crumbs" id="crumbs"></nav>
+    <div class="topbar-actions">
+      <button class="search-trigger" id="open-palette" title="Search (Ctrl+K)">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span>Search docs…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <button class="icon-btn refresh-btn" id="refresh" title="Refresh this doc (F5 or u)">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+      </button>
+      <button class="icon-btn" id="toggle-fav" title="Bookmark this doc (s)">
+        <svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+      </button>
+      <button class="icon-btn" id="toggle-source" title="View raw Markdown (r)">
+        <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+      </button>
+      <button class="icon-btn" id="toggle-focus" title="Focus mode (f)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="icon-btn dt-help-btn" data-help title="How to use (F1)">?</button>
+      <div class="popover-wrap">
+        <button class="icon-btn" id="open-settings" title="Reading settings">
+          <svg viewBox="0 0 24 24"><path d="M4 20l5-14h2l5 14M6.5 14h7"/><path d="M17 11h4M19 9v4"/></svg>
+        </button>
+        <div class="popover" id="settings" hidden>
+          <div class="setting">
+            <label>Theme <small>t cycles</small></label>
+            <div class="theme-grid" id="theme-grid"></div>
+          </div>
+          <div class="setting">
+            <label>Font</label>
+            <div class="seg" data-key="font">
+              <button data-val="sans">Sans</button>
+              <button data-val="serif">Serif</button>
+              <button data-val="mono">Mono</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label>Text size <output id="size-out"></output></label>
+            <input type="range" id="size" min="14" max="22" step="1">
+          </div>
+          <div class="setting">
+            <label>Line width</label>
+            <div class="seg" data-key="width">
+              <button data-val="narrow">Narrow</button>
+              <button data-val="normal">Normal</button>
+              <button data-val="wide">Wide</button>
+              <button data-val="full">Full</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label>Line spacing</label>
+            <div class="seg" data-key="leading">
+              <button data-val="compact">Compact</button>
+              <button data-val="normal">Normal</button>
+              <button data-val="relaxed">Relaxed</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label>Style</label>
+            <div class="seg" data-key="style">
+              <button data-val="colorful" title="Coloured headings, bold and code; sections as tinted cards">Colourful</button>
+              <button data-val="plain" title="Calm text, headings in the text colour">Plain</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label>Spotlight <small>fade the other sections</small></label>
+            <div class="seg" data-key="spotlight">
+              <button data-val="off">Off</button>
+              <button data-val="on">On</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="filter">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>
+          <input id="filter" type="search" placeholder="Filter files…" autocomplete="off">
+        </div>
+        <div class="sidebar-tools">
+          <span id="file-count"></span>
+          <button class="link-btn" id="expand-all">Expand</button>
+          <button class="link-btn" id="collapse-all">Collapse</button>
+        </div>
+      </div>
+      <section class="quick" id="favorites-section" hidden>
+        <h4>Bookmarks</h4>
+        <ul id="favorites"></ul>
+      </section>
+      <section class="quick" id="recent-section" hidden>
+        <h4>Recent</h4>
+        <ul id="recent"></ul>
+      </section>
+      <h4 class="tree-title">Files</h4>
+      <div class="tree" id="tree"></div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="doc-wrap">
+        <div class="doc-meta" id="doc-meta"></div>
+        <div class="frontmatter" id="frontmatter" hidden></div>
+        <article class="markdown" id="doc"></article>
+        <pre class="raw" id="raw" hidden></pre>
+        <nav class="pager" id="pager"></nav>
+      </div>
+    </main>
+
+    <aside class="toc" id="toc-panel">
+      <h4>On this page</h4>
+      <nav id="toc"></nav>
+      <button class="link-btn to-top" id="to-top">↑ Back to top</button>
+    </aside>
+  </div>
+
+  <div class="palette-backdrop" id="palette" hidden>
+    <div class="palette" role="dialog" aria-label="Search">
+      <div class="palette-tabs">
+        <button data-mode="files" class="active">Files</button>
+        <button data-mode="content">Full text</button>
+        <span class="hint"><kbd>Tab</kbd> switch · <kbd>↑↓</kbd> move · <kbd>Enter</kbd> open</span>
+      </div>
+      <input id="palette-input" type="text" placeholder="Type a file name…" autocomplete="off" spellcheck="false">
+      <ul id="palette-results"></ul>
+    </div>
+  </div>
+
+  <div class="focus-bar">
+    <span id="focus-pct">0%</span>
+    <button class="refresh-btn" id="focus-refresh" title="Refresh this doc (F5 or u)">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+      <span>Refresh</span>
+    </button>
+    <button id="exit-focus" title="Exit focus mode (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      <span>Exit focus</span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script src="/shared/themes.js"></script>
+  <script src="/shared/repo-switcher.js"></script>
+  <template id="dt-help" data-title="Markdown Reader">
+    <p>Read every Markdown doc of the active repo, nicely rendered. It never changes a file.</p>
+    <h3>Start</h3>
+    <ul>
+      <li>Pick a repo in the repo switcher at the top.</li>
+      <li>Open a doc from the file tree on the left, or search: <kbd>Ctrl K</kbd> by name, <kbd>Ctrl Shift F</kbd> in the text.</li>
+    </ul>
+    <h3>Reading</h3>
+    <ul>
+      <li><b>Aa</b>: theme, font, size, line width and reading style. <kbd>t</kbd> cycles the themes.</li>
+      <li>Links between docs open here; Mermaid diagrams can be zoomed and shown full screen.</li>
+      <li><kbd>s</kbd> bookmark, <kbd>r</kbd> raw Markdown, <kbd>f</kbd> focus mode, <kbd>u</kbd> refresh, <kbd>b</kbd> file tree.</li>
+    </ul>
+  </template>
+  <script src="/shared/help.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

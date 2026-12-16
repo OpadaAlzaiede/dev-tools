@@ -1,0 +1,11 @@
+{
+  "name": "Code Review Helper",
+  "version": "v1",
+  "description": "Review a branch, commit by commit or all at once",
+  "idea": "Abdulrahman Souda",
+  "author": "Abdulrahman Souda",
+  "changes": "First version.",
+  "color": "#16a34a",
+  "icon": "icon.svg",
+  "order": 2
+}

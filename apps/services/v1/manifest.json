@@ -1,0 +1,11 @@
+{
+  "name": "Services",
+  "version": "v1",
+  "description": "Start, stop and watch the workspace projects (app, database, workers, ...)",
+  "idea": "Abdulrahman Souda",
+  "author": "Abdulrahman Souda",
+  "changes": "First version.",
+  "color": "#16a34a",
+  "icon": "icon.svg",
+  "order": 5
+}

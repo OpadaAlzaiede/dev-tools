@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App Manager · Dev Tools</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2' fill='%232f6feb'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2' fill='%2316a34a'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2' fill='%23d97706'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2' fill='%238250df'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/help.css">
+  <script>
+    try { const t = localStorage.getItem('devtools.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg: #f3f5f9; --card: #ffffff; --soft: #f6f8fa; --border: #dde3ec;
+      --text: #1f2328; --text-soft: #59636e; --text-faint: #8b949e; --accent: #2f6feb;
+      --amber: #9a6700; --amber-bg: #fff8c5; --green: #1a7f37;
+      --shadow: 0 4px 16px rgba(16, 24, 40, .08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117; --card: #161b22; --soft: #1b222c; --border: #2a313c;
+        --text: #e6edf3; --text-soft: #a6b0bb; --text-faint: #6e7781; --accent: #58a6ff;
+        --amber: #d29922; --amber-bg: #2e2610; --green: #3fb950;
+        --shadow: 0 4px 16px rgba(0, 0, 0, .4);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0d1117; --card: #161b22; --soft: #1b222c; --border: #2a313c;
+      --text: #e6edf3; --text-soft: #a6b0bb; --text-faint: #6e7781; --accent: #58a6ff;
+      --amber: #d29922; --amber-bg: #2e2610; --green: #3fb950;
+      --shadow: 0 4px 16px rgba(0, 0, 0, .4);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { font: 14px/1.45 "Inter", system-ui, sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; }
+    svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--card); }
+    .topbar .brand { font-weight: 700; font-size: 15px; }
+    .spacer { flex: 1; }
+    .icon-btn { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--text-soft); cursor: pointer; text-decoration: none; }
+    .icon-btn:hover { background: var(--soft); color: var(--text); }
+
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .lead { margin: 0 0 22px; color: var(--text-soft); }
+
+    .card { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: start; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+    .tile { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(145deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); }
+    .tile img { width: 28px; height: 28px; }
+    .title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .title a { color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; }
+    .title a:hover { text-decoration: underline; }
+    .badge { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; color: var(--text-soft); }
+    .badge.pinned { border-color: var(--accent); color: var(--accent); }
+    .badge.update { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
+    .desc { margin: 4px 0 6px; color: var(--text-soft); }
+    .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-faint); }
+    .meta b { color: var(--text-soft); font-weight: 500; }
+    .problem { margin-top: 6px; color: #cf222e; font-size: 13px; }
+
+    .actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on { color: var(--accent); border-color: var(--accent); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .move { display: inline-flex; gap: 4px; }
+    .btn.icon { width: 32px; padding: 0; justify-content: center; }
+    .actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 240px; }
+
+    details.versions { grid-column: 2 / -1; margin-top: -4px; }
+    details.versions summary { cursor: pointer; font-size: 13px; color: var(--text-soft); }
+    .vlist { margin: 8px 0 0; padding: 0; list-style: none; border-left: 2px solid var(--border); }
+    .vlist li { position: relative; padding: 4px 0 8px 14px; }
+    .vlist li::before { content: ""; position: absolute; left: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--border); }
+    .vlist li.current::before { border-color: var(--green); background: var(--green); }
+    .vlist li.newer::before { border-color: var(--amber); }
+    .vlist .v { font-weight: 600; }
+    .vlist .tag { margin-left: 6px; font-size: 12px; color: var(--text-faint); }
+    .vlist .changes { color: var(--text-soft); font-size: 13px; white-space: pre-line; }
+    .vlist .btn { height: 26px; margin-top: 4px; font-size: 12px; }
+
+    .empty { padding: 30px; text-align: center; color: var(--text-faint); }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; box-shadow: var(--shadow); }
+
+    @media (max-width: 600px) {
+      .card { grid-template-columns: 44px 1fr; }
+      .tile { width: 44px; height: 44px; }
+      .actions { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; }
+      details.versions { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="/" title="All apps (Dev Tools home)">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+    </a>
+    <span class="brand">App Manager</span>
+    <span class="spacer"></span>
+    <button class="icon-btn dt-help-btn" data-help title="How to use (F1)">?</button>
+  </header>
+
+  <main>
+    <h1>Apps</h1>
+    <p class="lead">Every app with the version you run, in your order (↑ ↓ here, or drag the tiles on the home page). Pinned apps come first.</p>
+    <div id="list"><p class="empty">Loading…</p></div>
+  </main>
+
+  <template id="dt-help" data-title="the App Manager">
+    <p>See every app, the version you run, and the newer versions you can move to.</p>
+    <h3>Versions</h3>
+    <ul>
+      <li>An app's code comes in versions (<code>v1</code>, <code>v2</code>, …). When you pull Dev Tools and a newer version arrives, you keep running yours until you choose to upgrade.</li>
+      <li><b>Upgrade</b> runs the new version's database migrations on your data, then switches to its code at once (no restart).</li>
+      <li>Going back is not possible after an upgrade, because the data has moved on. Each version lists what changed, so read it first.</li>
+    </ul>
+    <h3>Pin</h3>
+    <ul>
+      <li><b>Pin</b> puts an app at the front of the home page (also from the pin on its tile there).</li>
+      <li><b>↑ ↓</b> put the apps in your own order, within the pinned ones and within the rest. On the home page you can drag the tiles instead.</li>
+    </ul>
+  </template>
+  <script src="/shared/help.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const num = (v) => parseInt(String(v).slice(1), 10) || 0;
+    let apps = [];
+
+    async function call(url, body) {
+      const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    function toast(text) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = text;
+      document.body.append(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    // An app moves within its group: pinned apps stay first.
+    function canMove(a, dir) {
+      const other = apps[apps.indexOf(a) + dir];
+      return !!other && !!other.pinned === !!a.pinned;
+    }
+
+    function card(a) {
+      const newer = (a.versions || []).filter((v) => num(v.version) > num(a.version));
+      const versions = (a.versions || []).slice().reverse().map((v) => {
+        const cls = v.version === a.version ? 'current' : num(v.version) > num(a.version) ? 'newer' : '';
+        const tag = v.version === a.version ? 'you run this' : cls === 'newer' ? 'available' : 'older';
+        return `<li class="${cls}"><span class="v">${esc(v.version)}</span><span class="tag">${tag}</span>
+          <div class="changes">${esc(v.changes || 'No notes.')}</div>
+          ${cls === 'newer' ? `<button class="btn" data-upgrade="${esc(a.id)}" data-version="${esc(v.version)}">Upgrade to ${esc(v.version)}</button>` : ''}</li>`;
+      }).join('');
+      return `<article class="card" style="--c:${esc(a.color || '#2f6feb')}">
+        <span class="tile">${a.icon ? `<img src="${esc(a.icon)}" alt="">` : ''}</span>
+        <div>
+          <div class="title">
+            <a href="/${encodeURIComponent(a.id)}/">${esc(a.name)}</a>
+            <span class="badge">${esc(a.version || '?')}</span>
+            ${a.pinned ? '<span class="badge pinned">Pinned</span>' : ''}
+            ${newer.length ? `<span class="badge update">${esc(newer[newer.length - 1].version)} available</span>` : ''}
+          </div>
+          <p class="desc">${esc(a.description)}</p>
+          <div class="meta">
+            ${a.idea ? `<span>Idea: <b>${esc(a.idea)}</b></span>` : ''}
+            ${a.author ? `<span>Author: <b>${esc(a.author)}</b></span>` : ''}
+            ${a.installedAt ? `<span>Installed ${esc(a.installedAt)}</span>` : ''}
+            ${a.upgradedAt ? `<span>Upgraded ${esc(a.upgradedAt)}</span>` : ''}
+          </div>
+          ${a.problem ? `<div class="problem">${esc(a.problem)}</div>` : ''}
+        </div>
+        <div class="actions">
+          <span class="move">
+            <button class="btn icon" data-move="${esc(a.id)}" data-dir="-1" title="Move up"${canMove(a, -1) ? '' : ' disabled'}>↑</button>
+            <button class="btn icon" data-move="${esc(a.id)}" data-dir="1" title="Move down"${canMove(a, 1) ? '' : ' disabled'}>↓</button>
+          </span>
+          <button class="btn${a.pinned ? ' on' : ''}" data-pin="${esc(a.id)}">${a.pinned ? 'Unpin' : 'Pin'}</button>
+          ${newer.length ? `<button class="btn primary" data-upgrade="${esc(a.id)}" data-version="${esc(newer[newer.length - 1].version)}">Upgrade to ${esc(newer[newer.length - 1].version)}</button>` : ''}
+        </div>
+        <details class="versions"${newer.length ? ' open' : ''}><summary>Versions (${(a.versions || []).length})</summary><ul class="vlist">${versions}</ul></details>
+      </article>`;
+    }
+
+    function render() {
+      $('#list').innerHTML = apps.length ? apps.map(card).join('') : '<p class="empty">No apps found in apps/.</p>';
+    }
+
+    async function load() {
+      try { apps = (await call('/api/manager')).apps; render(); }
+      catch (e) { $('#list').innerHTML = `<p class="empty">Cannot reach the Dev Tools server: ${esc(e.message)}</p>`; }
+    }
+
+    $('#list').addEventListener('click', async (e) => {
+      const move = e.target.closest('[data-move]');
+      if (move) {
+        const ids = apps.map((x) => x.id);
+        const i = ids.indexOf(move.dataset.move), j = i + Number(move.dataset.dir);
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        try { apps = (await call('/api/manager/order', { ids })).apps; render(); }
+        catch (err) { toast(err.message); }
+        return;
+      }
+      const pin = e.target.closest('[data-pin]');
+      const up = e.target.closest('[data-upgrade]');
+      if (pin) {
+        const a = apps.find((x) => x.id === pin.dataset.pin);
+        try { apps = (await call('/api/manager/pin', { id: a.id, pinned: !a.pinned })).apps; render(); }
+        catch (err) { toast(err.message); }
+      } else if (up) {
+        const a = apps.find((x) => x.id === up.dataset.upgrade);
+        const v = up.dataset.version;
+        if (!confirm(`Upgrade ${a.name} from ${a.version} to ${v}?\n\nThis runs ${v}'s database migrations on your ${a.name} data. You cannot go back to ${a.version} afterwards.`)) return;
+        up.disabled = true;
+        try { apps = (await call('/api/manager/upgrade', { id: a.id, version: v })).apps; render(); toast(`${a.name} is now on ${v}`); }
+        catch (err) { up.disabled = false; toast(err.message); }
+      }
+    });
+
+    load();
+  })();
+  </script>
+</body>
+</html>

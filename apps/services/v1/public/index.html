@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/help.css">
+  <link rel="stylesheet" href="app.css">
+  <script>
+    try { const t = localStorage.getItem('devtools.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="/" title="All apps (Dev Tools home)">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+    </a>
+    <span class="brand"><img src="icon.svg" alt="">Services</span>
+    <span class="spacer"></span>
+    <button class="btn" id="add">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add service
+    </button>
+    <button class="icon-btn" id="theme" title="Switch light / dark">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+    <button class="icon-btn dt-help-btn" data-help title="How to use (F1)">?</button>
+  </header>
+
+  <main class="layout">
+    <section class="list" id="list" aria-label="Services"></section>
+
+    <section class="console" id="console">
+      <div class="console-head">
+        <div class="console-title"><span class="dot" id="c-dot"></span><b id="c-name">Pick a service</b><span class="muted" id="c-sub"></span></div>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="run" role="tab" title="Output of the commands Dev Tools ran (start, stop, actions)">Output</button>
+          <button class="tab" data-tab="logs" role="tab" id="tab-logs" title="The service's own logs command">Service logs</button>
+        </div>
+        <span class="spacer"></span>
+        <label class="check"><input type="checkbox" id="follow" checked> Follow</label>
+        <button class="icon-btn" id="refresh-logs" title="Load the service logs again" hidden>
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
+        </button>
+        <button class="icon-btn" id="clear" title="Clear the output">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+        </button>
+      </div>
+      <pre class="out" id="out"></pre>
+    </section>
+  </main>
+
+  <dialog id="edit">
+    <form method="dialog" id="edit-form">
+      <h2 id="edit-title">Add service</h2>
+      <div class="row">
+        <label>Name<input name="name" required placeholder="My app"></label>
+        <label class="narrow">Kind
+          <select name="kind">
+            <option value="detached">Detached (starts and exits)</option>
+            <option value="process">Process (keeps running)</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="kind-hint"></p>
+      <label>Folder<input name="cwd" placeholder="/home/me/code/my-app (or relative to the workspace)"></label>
+      <label>Start command<input name="start" class="mono" placeholder="docker compose up -d"></label>
+      <label>Stop command<input name="stop" class="mono" placeholder="docker compose stop"></label>
+      <label>Logs command <span class="muted">(optional, must exit: use --tail, not -f)</span><input name="logs" class="mono" placeholder="docker compose logs --tail 300"></label>
+      <div class="row">
+        <label class="narrow">Port <span class="muted">(status check)</span><input name="port" inputmode="numeric" placeholder="8000"></label>
+        <label>URL <span class="muted">(open button)</span><input name="url" placeholder="http://localhost:8000"></label>
+      </div>
+      <fieldset>
+        <legend>Actions <span class="muted">(extra one-off commands)</span></legend>
+        <div id="actions"></div>
+        <button type="button" class="btn ghost small" id="add-action"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add action</button>
+      </fieldset>
+      <p class="error" id="edit-error"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger ghost" id="delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" value="cancel" id="cancel">Cancel</button>
+        <button type="submit" class="btn primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <template id="dt-help" data-title="Services">
+    <p>Start, stop and watch your projects from one page instead of a terminal tab for each.</p>
+    <h3>Add a service</h3>
+    <ul>
+      <li><b>Add service</b>: a name, its folder and the start command (for example <code>npm run dev</code> or <code>docker compose up -d</code>).</li>
+      <li><b>Kind</b>: <i>process</i> when the command keeps running, <i>detached</i> when it starts something and exits (then give a stop command).</li>
+      <li>Optional: a port (for the status), a URL (the Open button), a logs command and extra one-off actions.</li>
+    </ul>
+    <h3>Use it</h3>
+    <ul>
+      <li>Start, Stop, Restart and Open on each card; <b>Output</b> shows what the commands printed, <b>Service logs</b> runs the logs command.</li>
+      <li>Commands run with your shell in the service folder. Only Dev Tools pages can start them.</li>
+    </ul>
+
+  </template>
+
+  <script src="/shared/help.js"></script>
+
+  <script src="app.js"></script>
+</body>
+</html>

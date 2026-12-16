@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Review Helper</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <link rel="stylesheet" href="/shared/repo-switcher.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="/" title="All apps (Dev Tools home)">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+    </a>
+    <a class="brand" href="./" title="Code Review Helper">
+      <img src="icon.svg" alt="">
+      <span>Code Review</span>
+    </a>
+    <div id="repo-switcher"></div>
+
+    <form class="compare" id="compare" autocomplete="off">
+      <label class="ref" title="Base: what you compare against">
+        <span>base</span>
+        <input id="base" list="refs-list" spellcheck="false" placeholder="master">
+      </label>
+      <button type="button" class="icon-btn small" id="swap" title="Swap base and compare">
+        <svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>
+      </button>
+      <label class="ref" title="Compare: the branch being reviewed">
+        <span>compare</span>
+        <input id="head" list="refs-list" spellcheck="false" placeholder="current branch">
+      </label>
+      <select id="mode" title="What the diff contains">
+        <option value="pr">PR-style (since they split)</option>
+        <option value="direct">Direct (tip to tip)</option>
+      </select>
+      <datalist id="refs-list"></datalist>
+    </form>
+
+    <span class="spacer"></span>
+    <button class="icon-btn" id="open-search" title="Search the changes (s)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </button>
+    <button class="icon-btn" id="focus-btn" title="Focus mode (f)">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="icon-btn" id="refresh" title="Refresh in place (F5)">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    <button class="icon-btn" id="open-reviews" title="Reviews">
+      <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>
+    </button>
+    <button class="icon-btn" id="open-help" title="How to use and shortcuts (?)" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {code: 'Slash', key: '?', shiftKey: true}))">?</button>
+    <button class="icon-btn" id="open-settings" title="Settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="tabs">
+        <button data-view="all" class="active">All changes <span id="count-all"></span></button>
+        <button data-view="commits">Commits <span id="count-commits"></span></button>
+        <button data-view="notes" title="Notes, review summary and export">Notes <span id="count-notes"></span></button>
+        <button data-view="checks" title="Automatic checks on the changes">Checks <span id="count-checks"></span></button>
+      </div>
+      <div class="commit-tools" id="commit-tools" hidden>
+        <div class="filter">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="commit-filter" type="search" placeholder="Filter commits (message, sha, author)…" spellcheck="false">
+        </div>
+        <div class="seg small" id="commit-order" title="Sort the commits">
+          <button type="button" data-val="newest">Newest first</button><button type="button" data-val="oldest">Oldest first</button>
+        </div>
+        <div class="seg small" id="commit-status" title="Show commits by review progress">
+          <button type="button" data-val="all">All</button><button type="button" data-val="todo">To review</button><button type="button" data-val="done">Finished</button>
+        </div>
+      </div>
+      <div class="side-tools">
+        <div class="filter">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="filter" type="search" placeholder="Filter files…" spellcheck="false">
+        </div>
+        <div class="seg small" id="grouping" title="Group files by Laravel layer (in review order) or by folder">
+          <button type="button" data-val="layers">Layers</button><button type="button" data-val="tree">Folders</button>
+        </div>
+        <label class="check" id="committed-toggle" title="Show only work that is not committed yet">
+          <input type="checkbox" id="hide-committed"> hide committed
+        </label>
+        <label class="check" id="uncommitted-toggle" title="Include changes that are not committed yet">
+          <input type="checkbox" id="include-uncommitted"> include uncommitted
+        </label>
+        <label class="check" title="Hide files you finished reviewing">
+          <input type="checkbox" id="hide-finished"> hide finished
+        </label>
+      </div>
+      <div class="side-body" id="side-body"></div>
+    </aside>
+
+    <aside class="solo-outline" id="solo-outline" aria-label="Sections of this file"></aside>
+    <div class="minimap" id="minimap" title="Mini map: click or drag to move (m hides it)"><canvas></canvas><div class="mm-view"></div></div>
+    <main class="main" id="main">
+      <div class="loading">Loading…</div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal" role="dialog" aria-label="Settings">
+      <div class="modal-head"><h3>Settings</h3><button class="icon-btn small" data-close>✕</button></div>
+      <form id="settings-form" class="settings"></form>
+      <p class="modal-note">Saved on the Dev Tools server, the same in every browser.</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reviews-modal" hidden>
+    <div class="modal wide" role="dialog" aria-label="Reviews">
+      <div class="modal-head"><h3>Reviews</h3>
+        <label class="check"><input type="checkbox" id="show-archived"> show archived</label>
+        <button class="icon-btn small" data-close>✕</button></div>
+      <div id="reviews-list" class="reviews-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="info-modal" hidden>
+    <div class="modal wide" role="dialog">
+      <div class="modal-head"><h3 id="info-title"></h3><button class="icon-btn small" data-close>✕</button></div>
+      <div id="info-body"></div>
+    </div>
+  </div>
+
+  <button class="nav-back" id="nav-back" hidden title="Back to where you were (alt + ←)">← Back</button>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="/shared/repo-switcher.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

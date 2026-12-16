@@ -1,0 +1,11 @@
+{
+  "name": "Excalidraw",
+  "version": "v1",
+  "description": "Hand-drawn whiteboard: sketch flows, ideas and architecture",
+  "idea": "Abdulrahman Souda",
+  "author": "Abdulrahman Souda",
+  "changes": "First version.",
+  "color": "#6965db",
+  "icon": "icon.svg",
+  "order": 3
+}

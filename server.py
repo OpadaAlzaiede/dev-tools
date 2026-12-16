@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """DevTools: one small server for a set of independent apps (like Odoo addons).
 
-    python3 DevTools/server.py [port]        (default 5190)
+    python3 server.py [port]        (default 5190)
 
 Every folder in apps/ with version folders (v1, v2, ...) is an app; the server runs the installed one:
 
@@ -184,11 +184,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def json_body(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        if not length:
+        """The request's JSON body. Read once and kept: reading the socket again would wait forever."""
+        if not hasattr(self, "_body"):
+            length = int(self.headers.get("Content-Length") or 0)
+            self._body = self.rfile.read(length) if length else b""
+        if not self._body:
             return {}
         try:
-            return json.loads(self.rfile.read(length).decode("utf-8"))
+            return json.loads(self._body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             raise core.HttpError("request body is not valid JSON")
 

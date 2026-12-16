@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+  <script>
+    try { const t = localStorage.getItem('devtools.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/shared/help.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="mode-write">
+  <header class="topbar">
+    <a class="icon-btn" href="/" title="All apps (Dev Tools home)">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+    </a>
+    <a class="brand" href="./" title="All books"><img src="icon.svg" alt=""><span>Book</span></a>
+    <span class="crumb" id="crumb" hidden></span>
+
+    <div class="tools" id="tools" hidden>
+      <div class="seg" id="modes" role="group" aria-label="Tool">
+        <button data-mode="write" title="Write line by line (W)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Write</span></button>
+        <button data-mode="draw" title="Draw by hand (D)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 7l3 3"/></svg><span>Draw</span></button>
+        <button data-mode="erase" title="Erase drawn lines (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12M5 15l7-9 7 6-6 8H9z"/></svg><span>Erase</span></button>
+        <button data-mode="shapes" title="Move, resize and delete shapes (S)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="8" height="8" rx="1.5"/><circle cx="16.5" cy="16.5" r="3.5"/></svg><span>Shapes</span></button>
+      </div>
+      <div class="pen" id="pen">
+        <span class="swatches" id="inks"></span>
+        <span class="seg small" id="widths">
+          <button data-width="1.6" title="Fine"><i style="--w:2px"></i></button>
+          <button data-width="3" title="Medium"><i style="--w:4px"></i></button>
+          <button data-width="7" title="Thick"><i style="--w:7px"></i></button>
+        </span>
+      </div>
+      <button class="icon-btn" id="undo" title="Undo the last drawing or shape change (Ctrl + Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="btn" id="insert-shape" title="Shapes: draw rectangles, diamonds, ellipses, arrows and lines like in Excalidraw, or pick from your library">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Shape</span>
+      </button>
+    </div>
+
+    <span class="spacer"></span>
+    <span class="status" id="status"></span>
+    <button class="icon-btn dt-help-btn" data-help title="How to use (F1)">?</button>
+    <button class="icon-btn" id="theme" title="Switch light / dark">
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+  </header>
+
+  <!-- the shelf: every book -->
+  <main class="shelf" id="shelf">
+    <div class="shelf-head">
+      <h1>My books</h1>
+      <button class="btn primary" id="new-book"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New book</button>
+    </div>
+    <div class="covers" id="covers"></div>
+  </main>
+
+  <!-- an open book -->
+  <main class="reader" id="reader" hidden>
+    <button class="turn prev" id="prev" title="Previous page (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <!-- the shapes toolbar (Shapes mode), like Excalidraw's -->
+    <div class="shapebar" id="shapebar" hidden>
+      <span class="shape-tools" id="shape-tools">
+        <button class="tool" data-tool="select" title="Select: move, resize, delete (V)"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-6 1 3 7-3 1-3-7-3 4z"/></svg></button>
+        <button class="tool" data-tool="rectangle" title="Rectangle (R)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/></svg></button>
+        <button class="tool" data-tool="diamond" title="Diamond (D)"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg></button>
+        <button class="tool" data-tool="ellipse" title="Ellipse (O)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg></button>
+        <button class="tool" data-tool="arrow" title="Arrow (A)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M11 4h9v9"/></svg></button>
+        <button class="tool" data-tool="line" title="Line (L)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg></button>
+      </span>
+      <span class="sep"></span>
+      <span class="swatches" id="shape-strokes" title="Stroke colour"></span>
+      <span class="seg small" id="shape-fills" title="Fill">
+        <button data-fill="none" title="No fill"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+        <button data-fill="hachure" title="Hachure fill (hand-drawn lines)"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M5 13l8-8M9 19L19 9M5 19l0 0"/></svg></button>
+        <button data-fill="solid" title="Solid fill"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" fill-opacity=".35"/></svg></button>
+      </span>
+      <span class="sep"></span>
+      <button class="tool wide" id="open-library" title="Your Excalidraw library"><svg viewBox="0 0 24 24"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.5-1 3 13-3.5 1z"/></svg><span>Library</span></button>
+    </div>
+    <div class="desk" id="desk"><div class="spread" id="spread"></div></div>
+    <button class="turn next" id="next" title="Next page (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="pagebar">
+      <button class="btn small" id="add-page" title="Add a page after this one"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Page</button>
+      <span id="where"></span>
+      <button class="btn small danger" id="delete-page" title="Delete this page">Delete page</button>
+    </div>
+  </main>
+
+  <!-- new book / rename -->
+  <dialog id="book-dialog">
+    <form method="dialog" id="book-form">
+      <h2 id="book-dialog-title">New book</h2>
+      <label>Name<input name="name" required maxlength="120" autocomplete="off" placeholder="Ideas, Journal, Meeting notes…"></label>
+      <div class="field">
+        <span>Opens from</span>
+        <div class="seg" id="directions" role="radiogroup" aria-label="Opens from">
+          <button type="button" data-direction="ltr" title="Page 1 on the left, pages turn to the left (English)">Left <small>English</small></button>
+          <button type="button" data-direction="rtl" title="Page 1 on the right, pages turn to the right (Arabic)">Right <small>عربي</small></button>
+        </div>
+      </div>
+      <div class="cover-colors" id="cover-colors"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" value="cancel" id="book-cancel">Cancel</button>
+        <button class="btn primary" value="ok">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- shape library -->
+  <dialog id="shape-dialog" class="wide">
+    <div class="dialog-head"><h2>Insert a shape</h2><button class="icon-btn" id="shape-close" title="Close">✕</button></div>
+    <p class="hint">Copy shapes in <a href="/excalidraw/" target="_blank">Excalidraw</a> (select them, <kbd>Ctrl C</kbd>), then press <kbd>Ctrl V</kbd> on a page. Or pick one from your Excalidraw library:</p>
+    <div class="library" id="library"></div>
+  </dialog>
+
+  <template id="dt-help" data-title="Book">
+    <p>Notebooks with real pages. Idea by Obada Alzidi.</p>
+    <h3>Books</h3>
+    <ul>
+      <li><b>New book</b>: give it a name, the side it opens from (<b>Left</b> like English, <b>Right</b> like Arabic) and a cover colour. Click a cover to open it; hover a cover to edit or delete it.</li>
+      <li>Turn pages with the arrows or <kbd>←</kbd> <kbd>→</kbd> (a book that opens from the right turns the other way). <b>+ Page</b> adds one; going past the last page adds one too.</li>
+      <li>Each page shows when you first wrote on it, and when you last changed it.</li>
+      <li><b>Right-click a page</b>: add a page on its left or right, draw or insert a shape, empty the page or delete it. Shift + right-click gives the browser's own menu (copy, paste).</li>
+    </ul>
+    <h3>On a page</h3>
+    <ul>
+      <li><b>Write</b> (<kbd>W</kbd>): type on the lines. When a page is full, <kbd>Enter</kbd> goes on to the next page. Arabic and English both work.</li>
+      <li><b>Draw</b> (<kbd>D</kbd>): draw with the mouse, pen or finger; pick the ink and the width. <b>Erase</b> (<kbd>E</kbd>) removes the lines you touch.</li>
+      <li><b>Shapes</b> (<kbd>S</kbd> or <b>+ Shape</b>) opens a toolbar like Excalidraw's: pick a rectangle, diamond, ellipse, arrow or line (<kbd>R</kbd> <kbd>D</kbd> <kbd>O</kbd> <kbd>A</kbd> <kbd>L</kbd>), its colour and fill, and drag on the page. <b>Library</b> inserts from your Excalidraw library, and <kbd>Ctrl V</kbd> pastes shapes copied in Excalidraw.</li>
+      <li>With <b>Select</b> (<kbd>V</kbd>): drag a shape to move it, drag its corner to resize, <kbd>Delete</kbd> to remove. <b>Several at once</b>: <kbd>Shift</kbd> or <kbd>Ctrl</kbd> + click adds a shape, a box dragged on an empty spot selects every shape it touches, <kbd>Ctrl A</kbd> selects the whole page. Selected shapes move, duplicate and delete together.</li>
+      <li>With shapes selected, picking a <b>colour</b> or a <b>fill</b> in the toolbar changes them. Right-click a shape to delete, duplicate, or bring it to the front.</li>
+      <li><kbd>Ctrl Z</kbd> undoes the last drawing or shape change. Everything saves by itself.</li>
+    </ul>
+  </template>
+  <script src="/shared/help.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

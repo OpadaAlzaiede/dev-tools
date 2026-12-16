@@ -1,6 +1,6 @@
 # Dev Tools
 
-Small apps for your daily development work, all running on your own machine from one tiny Python server: read a repo's docs, review a branch, draw diagrams, design agent workflows, and start / stop your projects.
+Small apps for your daily development work, all running on your own machine from one tiny Python server: read a repo's docs, review a branch, draw diagrams, design agent workflows, start / stop your projects, and keep notebooks.
 
 **The idea**
 
@@ -12,11 +12,30 @@ Small apps for your daily development work, all running on your own machine from
 
 Every page has a **?** button with a short guide.
 
-```bash
-python3 DevTools/server.py 5190
-```
+## Quick start
 
-Then open http://127.0.0.1:5190 (or start `dev-tools` from `.claude/launch.json`). Python 3 stdlib only, no install. The server only listens on 127.0.0.1 and only answers pages it served itself.
+You need Python 3.10 or newer and git. Nothing else to install.
+
+1. Clone it:
+
+   ```bash
+   git clone https://github.com/abdulrhmansouda/dev-tools.git
+   ```
+
+2. Run the server:
+
+   ```bash
+   cd dev-tools
+   python3 server.py
+   ```
+
+Then open http://127.0.0.1:5190. Add your first repo with the repo switcher at the top, and open an app.
+
+- Another port: `python3 server.py 8080`.
+- Stop it with `Ctrl C`; your data stays in the `data/` folders.
+- Update later with `git pull` and a restart. New versions of apps wait in the App Manager until you upgrade.
+
+The server only listens on 127.0.0.1 (your machine) and only answers pages it served itself.
 
 ## Your data stays yours
 
@@ -50,6 +69,7 @@ A new app is installed at its newest version the first time the server starts.
 | Excalidraw | `apps/excalidraw/v1/` | Hand-drawn whiteboard; drawings saved on the server and grouped in folders (Folders / All drawings view, sorting, right-click menu), the repo's `.excalidraw` files read only, Mermaid diagrams from the reader as editable shapes |
 | Workflows | `apps/workflows/v1/` | Design agent workflows as nested flowcharts (steps, groups, gates, shared blocks), grouped in folders; each workflow is one Markdown file, exported / imported as `.md` (also SVG, PNG, PDF) |
 | Services | `apps/services/v1/` | Start / stop / restart the workspace projects (an app, its database, a queue worker, ...), their status (port), live output, their own logs and extra one-off commands |
+| Book | `apps/book/v1/` | Notebooks with real pages: write line by line, draw by hand, paste Excalidraw shapes; each page keeps when it was written (idea by Obada Alzidi) |
 
 ## Adding an app
 

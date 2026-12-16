@@ -1,0 +1,11 @@
+{
+  "name": "Book",
+  "version": "v1",
+  "description": "Notebooks with real pages: write line by line, draw by hand, paste Excalidraw shapes",
+  "idea": "Obada Alzidi",
+  "author": "Abdulrahman Souda",
+  "changes": "First version.",
+  "color": "#b45309",
+  "icon": "icon.svg",
+  "order": 6
+}

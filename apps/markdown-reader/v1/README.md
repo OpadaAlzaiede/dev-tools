@@ -3,10 +3,10 @@
 Read-only browser for every Markdown file in the active repo. One app of [Dev Tools](../../../README.md) (vendor, node_modules, .git and storage are skipped).
 
 ```bash
-python3 DevTools/server.py 5190
+python3 server.py 5190
 ```
 
-Then open http://127.0.0.1:5190/markdown-reader/ (or start `dev-tools` from `.claude/launch.json`). The ⊞ button in the header goes back to the Dev Tools home page.
+Then open http://127.0.0.1:5190/markdown-reader/. The ⊞ button in the header goes back to the Dev Tools home page.
 The API (`api.py`) never writes anything.
 
 ## Features

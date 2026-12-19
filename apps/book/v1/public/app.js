@@ -21,6 +21,9 @@
 
   const state = {
     colors: [],
+    books: [],           // the shelf: every book (group_id: its group, null at the top)
+    groups: [],          // every group: {id, name, parent}
+    group: store.get('group', null), // the group the shelf shows; null = the top
     book: null,          // the open book: {id, name, color, pages: [...]}
     at: 0,               // index of the first page on screen
     active: null,        // the page you last touched (paste and Add page go there)
@@ -78,10 +81,68 @@
   });
 
   // ---------------------------------------------------------------- shelf
+  const GROUP_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg>';
+  const groupOf = (id) => state.groups.find((g) => g.id === id);
+  // The groups from the top down to `id`: [Study, DB].
+  function groupPath(id) {
+    const path = [];
+    for (let g = groupOf(id); g && path.length < 50; g = groupOf(g.parent)) path.unshift(g);
+    return path;
+  }
+  // Every group as "Study › DB", for the Group / Inside pickers; `skip` leaves out a group and all in it.
+  function groupOptions(selected, skip) {
+    const inSkip = (g) => skip && groupPath(g.id).some((x) => x.id === skip);
+    const opts = state.groups.filter((g) => !inSkip(g))
+      .map((g) => ({ id: g.id, label: groupPath(g.id).map((x) => x.name).join(' › ') }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    return `<option value="">None (top of the shelf)</option>` +
+      opts.map((o) => `<option value="${esc(o.id)}"${o.id === selected ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  }
+  // Everything under a group, at any depth: how many books and groups it holds.
+  function groupCounts(id) {
+    const ids = new Set([id]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const g of state.groups) if (g.parent && ids.has(g.parent) && !ids.has(g.id)) { ids.add(g.id); grew = true; }
+    }
+    return { books: state.books.filter((b) => ids.has(b.group_id)).length, groups: ids.size - 1 };
+  }
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  function goToGroup(id) {
+    state.group = id && groupOf(id) ? id : null;
+    store.set('group', state.group);
+    renderShelf();
+  }
+
   async function loadShelf() {
     const data = await call('api/books');
     state.colors = data.colors;
-    const covers = data.books.map((b) => `
+    state.books = data.books;
+    state.groups = data.groups || [];
+    if (state.group && !groupOf(state.group)) state.group = null;   // the group was deleted meanwhile
+    renderShelf();
+  }
+
+  function renderShelf() {
+    const path = groupPath(state.group);
+    $('#shelf-path').innerHTML = `<button data-go="">My books</button>` +
+      path.map((g) => `<span class="sep">›</span><button data-go="${esc(g.id)}" dir="auto">${esc(g.name)}</button>`).join('');
+    document.title = path.length ? `${path[path.length - 1].name} · Book` : 'Book';
+    const groups = state.groups.filter((g) => (g.parent || null) === state.group).map((g) => {
+      const n = groupCounts(g.id);
+      const what = [n.books ? plural(n.books, 'book') : '', n.groups ? plural(n.groups, 'group') : ''].filter(Boolean).join(' · ') || 'empty';
+      return `
+      <div class="cover group" data-group="${esc(g.id)}" tabindex="0" title="Open the group ${esc(g.name)}">
+        <div class="group-icon">${GROUP_ICON}</div>
+        <div class="label"><b dir="auto">${esc(g.name)}</b><small>${what}</small></div>
+        <div class="cover-actions">
+          <button data-group-edit="${esc(g.id)}" title="Edit: rename, or move into another group"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/></svg></button>
+          <button data-group-delete="${esc(g.id)}" title="Delete this group (what it holds moves up)"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+        </div>
+      </div>`;
+    }).join('');
+    const covers = state.books.filter((b) => (b.group_id || null) === state.group).map((b) => `
       <div class="cover${b.direction === 'rtl' ? ' rtl' : ''}" style="--c:${esc(b.color)}" data-open="${esc(b.id)}" tabindex="0" title="Open ${esc(b.name)}">
         <div class="label"><b dir="auto">${esc(b.name)}</b><small>${b.pages} page${b.pages === 1 ? '' : 's'}${b.written_pages ? ` · ${b.written_pages} written` : ''}</small></div>
         <div class="when">${esc(ago(b.last_written))}</div>
@@ -90,12 +151,31 @@
           <button data-delete="${esc(b.id)}" title="Delete this book"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
         </div>
       </div>`).join('');
-    $('#covers').innerHTML = covers + '<button class="cover new" id="new-cover">+ New book</button>';
-    $('#covers').dataset.books = JSON.stringify(data.books);
+    $('#covers').innerHTML = groups + covers + '<button class="cover new" id="new-cover">+ New book</button>';
   }
 
+  $('#shelf-path').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]');
+    if (b) goToGroup(b.dataset.go || null);
+  });
+  $('#new-group').addEventListener('click', () => groupDialog());
+
   $('#covers').addEventListener('click', async (e) => {
-    const books = JSON.parse($('#covers').dataset.books || '[]');
+    const books = state.books;
+    const gEdit = e.target.closest('[data-group-edit]');
+    const gDel = e.target.closest('[data-group-delete]');
+    if (gEdit) return groupDialog(groupOf(gEdit.dataset.groupEdit));
+    if (gDel) {
+      const g = groupOf(gDel.dataset.groupDelete);
+      const n = groupCounts(g.id);
+      const up = g.parent ? `"${groupOf(g.parent).name}"` : 'the top of the shelf';
+      const held = n.books || n.groups ? `\n\nIts ${[n.books ? plural(n.books, 'book') : '', n.groups ? plural(n.groups, 'group') : ''].filter(Boolean).join(' and ')} move up to ${up}; nothing is deleted.` : '';
+      if (!confirm(`Delete the group "${g.name}"?${held}`)) return;
+      await call('api/group-delete', { id: g.id });
+      return loadShelf();
+    }
+    const group = e.target.closest('[data-group]');
+    if (group) return goToGroup(group.dataset.group);
     const rename = e.target.closest('[data-rename]');
     const del = e.target.closest('[data-delete]');
     if (rename) return bookDialog(books.find((b) => b.id === rename.dataset.rename));
@@ -109,7 +189,33 @@
     const open = e.target.closest('[data-open]');
     if (open) openBook(open.dataset.open);
   });
-  $('#covers').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.open) openBook(e.target.dataset.open); });
+  $('#covers').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.dataset.open) openBook(e.target.dataset.open);
+    else if (e.target.dataset.group) goToGroup(e.target.dataset.group);
+  });
+
+  // New group (inside the one the shelf shows), or rename / move one.
+  function groupDialog(group) {
+    const dlg = $('#group-dialog'), form = $('#group-form');
+    $('#group-dialog-title').textContent = group ? 'Edit group' : 'New group';
+    form.name.value = group ? group.name : '';
+    $('#group-parent').innerHTML = groupOptions(group ? group.parent : state.group, group && group.id);
+    $('#group-cancel').onclick = () => dlg.close();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = form.name.value.trim();
+      if (!name) return;
+      dlg.close();
+      try {
+        if (group) await call('api/group-update', { id: group.id, name, parent: form.parent.value });
+        else await call('api/group-create', { name, parent: form.parent.value });
+      } catch (err) { toast(err.message); }
+      loadShelf();
+    };
+    dlg.showModal();
+    form.name.focus();
+  }
   $('#new-book').addEventListener('click', () => bookDialog());
 
   // New book, or rename / recolour one.
@@ -119,6 +225,10 @@
     let direction = book ? book.direction : store.get('direction', 'ltr');
     $('#book-dialog-title').textContent = book ? 'Edit book' : 'New book';
     form.name.value = book ? book.name : '';
+    // Groups load with the shelf; a book opened straight from a link may come before them.
+    const fillGroups = () => { $('#book-group').innerHTML = groupOptions(book ? book.group_id : state.group); };
+    fillGroups();
+    if (!state.groups.length) call('api/books').then((d) => { state.groups = d.groups || []; fillGroups(); }).catch(() => {});
     const paint = () => {
       $('#cover-colors').innerHTML = state.colors.map((c) => `<button type="button" class="${c === color ? 'on' : ''}" style="--c:${c}" data-color="${c}" title="Cover colour"></button>`).join('');
       document.querySelectorAll('#directions button').forEach((b) => b.classList.toggle('on', b.dataset.direction === direction));
@@ -131,14 +241,15 @@
       e.preventDefault();
       const name = form.name.value.trim();
       if (!name) return;
+      const group = form.group.value || null;
       dlg.close();
       if (book) {
-        await call('api/book-update', { id: book.id, name, color, direction });
-        if (state.book && state.book.id === book.id) { Object.assign(state.book, { name, color, direction }); showCrumb(); render(); }
+        await call('api/book-update', { id: book.id, name, color, direction, group });
+        if (state.book && state.book.id === book.id) { Object.assign(state.book, { name, color, direction, group_id: group }); showCrumb(); render(); }
         else loadShelf();
       } else {
         store.set('direction', direction);   // the next new book starts from the same side
-        const r = await call('api/book-create', { name, color, direction });
+        const r = await call('api/book-create', { name, color, direction, group });
         openBook(r.id);
       }
     };

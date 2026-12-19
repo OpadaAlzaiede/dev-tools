@@ -1,13 +1,18 @@
 """Book API, mounted under /book/api/.
 
 Notebooks with pages you write on line by line, draw on by hand, and place Excalidraw shapes on.
-Everything is in apps/book/data/app.db (tables books, pages, shapes; see migrations/0001_init.sql).
+Everything is in apps/book/data/app.db (tables books, book_groups, pages, shapes; see migrations/).
 
-    GET  books                      the shelf: every book with its page count and last writing time
-    POST book-create {name, color, direction}
+    GET  books                      the shelf: every book with its page count and last writing time, and every group
+    POST book-create {name, color, direction, group?}
                                     a new book with its first page; direction ltr (opens from the left) or rtl
-    POST book-update {id, name?, color?, direction?}
+    POST book-update {id, name?, color?, direction?, group?}
+                                    group: a group id, or "" / null for the top of the shelf
     POST book-delete {id}           the book and all its pages
+    POST group-create {name, parent?}
+    POST group-update {id, name?, parent?}
+                                    rename, or move under another group ("" / null: the top); never into itself
+    POST group-delete {id}          the group only: its books and groups move up to its parent
     GET  book?id                    one book with all its pages (text, strokes, shapes)
     POST page-add {book, after?, before?}
                                     a new empty page: at the end, or right after / before a page
@@ -73,7 +78,8 @@ def books(req, query):
                    MAX(p.updated) AS last_written
             FROM books b LEFT JOIN pages p ON p.book_id = b.id
             GROUP BY b.id ORDER BY b.position, b.created"""))
-    req.send_json({"books": out, "colors": COLORS})
+        groups = core.rows(con.execute("SELECT * FROM book_groups ORDER BY name COLLATE NOCASE, created"))
+    req.send_json({"books": out, "groups": groups, "colors": COLORS})
 
 
 def book(req, query):
@@ -91,8 +97,9 @@ def book_create(req, query):
     book_id = new_id()
     with core.db(__file__, write=True) as con:
         position = con.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM books").fetchone()[0]
-        con.execute("INSERT INTO books (id, name, color, direction, created, updated, position) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (book_id, clean_name(body.get("name")), clean_color(body.get("color")), clean_direction(body.get("direction")), now, now, position))
+        con.execute("INSERT INTO books (id, name, color, direction, group_id, created, updated, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (book_id, clean_name(body.get("name")), clean_color(body.get("color")), clean_direction(body.get("direction")),
+                     group_value(con, body.get("group")), now, now, position))
         con.execute("INSERT INTO pages (id, book_id, position, created) VALUES (?, ?, 1, ?)", (new_id(), book_id, now))
     req.send_json({"id": book_id})
 
@@ -104,7 +111,9 @@ def book_update(req, query):
         name = clean_name(body["name"]) if "name" in body else b["name"]
         color = clean_color(body["color"]) if "color" in body else b["color"]
         direction = clean_direction(body["direction"]) if "direction" in body else b["direction"]
-        con.execute("UPDATE books SET name = ?, color = ?, direction = ?, updated = ? WHERE id = ?", (name, color, direction, time.time(), b["id"]))
+        group = group_value(con, body["group"]) if "group" in body else b["group_id"]
+        con.execute("UPDATE books SET name = ?, color = ?, direction = ?, group_id = ?, updated = ? WHERE id = ?",
+                    (name, color, direction, group, time.time(), b["id"]))
     req.send_json({"ok": True})
 
 
@@ -112,6 +121,53 @@ def book_delete(req, query):
     with core.db(__file__, write=True) as con:
         if not con.execute("DELETE FROM books WHERE id = ?", (req.json_body().get("id"),)).rowcount:
             raise core.HttpError("unknown book", 404)
+    req.send_json({"ok": True})
+
+
+# ---------------------------------------------------------------- groups
+def group_row(con, group_id):
+    row = con.execute("SELECT * FROM book_groups WHERE id = ?", (group_id,)).fetchone()
+    if not row:
+        raise core.HttpError("unknown group", 404)
+    return dict(row)
+
+
+def group_value(con, value):
+    """The group a book or group goes in: an existing group id, or None (the top of the shelf)."""
+    return group_row(con, value)["id"] if value else None
+
+
+def group_create(req, query):
+    body = req.json_body()
+    with core.db(__file__, write=True) as con:
+        group = {"id": new_id(), "name": clean_name(body.get("name"), "New group"),
+                 "parent": group_value(con, body.get("parent")), "created": time.time()}
+        con.execute("INSERT INTO book_groups (id, name, parent, created) VALUES (:id, :name, :parent, :created)", group)
+    req.send_json(group)
+
+
+def group_update(req, query):
+    body = req.json_body()
+    with core.db(__file__, write=True) as con:
+        g = group_row(con, body.get("id"))
+        name = clean_name(body["name"], g["name"]) if "name" in body else g["name"]
+        parent = group_value(con, body["parent"]) if "parent" in body else g["parent"]
+        up = parent
+        while up:  # walking up from the new parent must never reach this group, or it would hold itself
+            if up == g["id"]:
+                raise core.HttpError("a group cannot go inside itself or one of its own groups")
+            up = con.execute("SELECT parent FROM book_groups WHERE id = ?", (up,)).fetchone()[0]
+        con.execute("UPDATE book_groups SET name = ?, parent = ? WHERE id = ?", (name, parent, g["id"]))
+    req.send_json({"ok": True})
+
+
+def group_delete(req, query):
+    with core.db(__file__, write=True) as con:
+        g = group_row(con, req.json_body().get("id"))
+        # Nothing is lost: what the group held moves up one level.
+        con.execute("UPDATE books SET group_id = ? WHERE group_id = ?", (g["parent"], g["id"]))
+        con.execute("UPDATE book_groups SET parent = ? WHERE parent = ?", (g["parent"], g["id"]))
+        con.execute("DELETE FROM book_groups WHERE id = ?", (g["id"],))
     req.send_json({"ok": True})
 
 
@@ -225,6 +281,9 @@ ROUTES = {
     "book-create": book_create,
     "book-update": book_update,
     "book-delete": book_delete,
+    "group-create": group_create,
+    "group-update": group_update,
+    "group-delete": group_delete,
     "page-add": page_add,
     "page-save": page_save,
     "page-delete": page_delete,

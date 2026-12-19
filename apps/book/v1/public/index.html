@@ -54,7 +54,8 @@
   <!-- the shelf: every book -->
   <main class="shelf" id="shelf">
     <div class="shelf-head">
-      <h1>My books</h1>
+      <h1 class="shelf-path" id="shelf-path"><button data-go="">My books</button></h1>
+      <button class="btn" id="new-group" title="A new group here, to sort books in (study, db, a repo…)"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 11v5M9.5 13.5h5"/></svg>New group</button>
       <button class="btn primary" id="new-book"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New book</button>
     </div>
     <div class="covers" id="covers"></div>
@@ -104,9 +105,23 @@
           <button type="button" data-direction="rtl" title="Page 1 on the right, pages turn to the right (Arabic)">Right <small>عربي</small></button>
         </div>
       </div>
+      <label class="field">Group<select name="group" id="book-group"></select></label>
       <div class="cover-colors" id="cover-colors"></div>
       <div class="dialog-actions">
         <button type="button" class="btn" value="cancel" id="book-cancel">Cancel</button>
+        <button class="btn primary" value="ok">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- new group, or rename / move one -->
+  <dialog id="group-dialog">
+    <form method="dialog" id="group-form">
+      <h2 id="group-dialog-title">New group</h2>
+      <label>Name<input name="name" required maxlength="120" autocomplete="off" placeholder="Study, DB, Portal…"></label>
+      <label class="field">Inside<select name="parent" id="group-parent"></select></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn" value="cancel" id="group-cancel">Cancel</button>
         <button class="btn primary" value="ok">Save</button>
       </div>
     </form>
@@ -124,6 +139,7 @@
     <h3>Books</h3>
     <ul>
       <li><b>New book</b>: give it a name, the side it opens from (<b>Left</b> like English, <b>Right</b> like Arabic) and a cover colour. Click a cover to open it; hover a cover to edit or delete it.</li>
+      <li><b>Groups</b> sort the shelf, as deep as you like (<i>Study › DB</i>, <i>Study › System design</i>). <b>New group</b> makes one inside the group you're in; click a group to open it, and the path at the top to go back. Put a book in a group with its <b>Group</b> field (new book, or the pencil on its cover). Deleting a group keeps everything in it: its books and groups move up one level.</li>
       <li>Turn pages with the arrows or <kbd>←</kbd> <kbd>→</kbd> (a book that opens from the right turns the other way). <b>+ Page</b> adds one; going past the last page adds one too.</li>
       <li>Each page shows when you first wrote on it, and when you last changed it.</li>
       <li><b>Right-click a page</b>: add a page on its left or right, draw or insert a shape, empty the page or delete it. Shift + right-click gives the browser's own menu (copy, paste).</li>

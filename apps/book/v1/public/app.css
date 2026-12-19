@@ -90,7 +90,21 @@ body.mode-draw .pen { display: inline-flex; }
 .cover:hover .cover-actions, .cover:focus-within .cover-actions { opacity: 1; }
 .cover .cover-actions button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .35); color: #fff; cursor: pointer; }
 .cover .cover-actions button:hover { background: rgba(0, 0, 0, .55); }
-.cover.new { display: grid; place-items: center; background: none; border: 2px dashed var(--border); box-shadow: none; color: var(--text-faint); font-weight: 600; }
+/* the path at the top of the shelf: My books › Study › DB */
+.shelf-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.shelf-path button { padding: 0; border: 0; background: none; color: var(--text-faint); font: inherit; cursor: pointer; }
+.shelf-path button:hover { color: var(--accent); }
+.shelf-path button:last-child { color: var(--text); cursor: default; }
+.shelf-path .sep { color: var(--text-faint); font-weight: 400; }
+/* a group: a folder on the shelf, opened with a click */
+.cover.group { border-radius: 6px 14px 14px 14px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 6px 16px rgba(40, 25, 10, .12); color: var(--text); }.cover.group .group-icon { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); width: 46px; height: 46px; color: var(--accent); }
+.cover.group .group-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.cover.group .label { top: auto; bottom: 18%; left: 8%; right: 8%; background: none; box-shadow: none; color: var(--text); }
+.cover.group .label small { color: var(--text-faint); }
+.cover.group .cover-actions button { background: var(--soft); color: var(--text); }
+.cover.group .cover-actions button:hover { background: var(--border); }
+#group-form .dialog-actions { margin-top: 18px; }
+dialog select { height: 38px; padding: 0 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--soft); color: var(--text); font: inherit; }.cover.new { display: grid; place-items: center; background: none; border: 2px dashed var(--border); box-shadow: none; color: var(--text-faint); font-weight: 600; }
 .cover.new:hover { color: var(--accent); border-color: var(--accent); transform: none; }
 .empty { grid-column: 1 / -1; color: var(--text-faint); text-align: center; padding: 30px; }
 
